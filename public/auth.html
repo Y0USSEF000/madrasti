@@ -52,7 +52,7 @@
           <div class="field"><label for="rn">Full name</label><input id="rn" type="text" name="name" required autocomplete="name"></div>
           <div class="field"><label for="re">Email</label><input id="re" type="email" name="email" required autocomplete="email" placeholder="you@gmail.com">
             <div class="hint" id="emailHint">We will send a 6-digit code to this address to check it is yours.</div></div>
-          <div class="field"><label for="rp">Password</label><input id="rp" type="password" name="password" required minlength="6" autocomplete="new-password"><div class="hint">At least 6 characters</div></div>
+          <div class="field"><label for="rp">Password</label><input id="rp" type="password" name="password" required minlength="8" autocomplete="new-password"><div class="hint">At least 8 characters</div></div>
           <div class="field" id="levelField"><label for="rl">My level</label><select id="rl" name="level"></select></div>
           <div class="field hidden" id="subjectField"><label for="rsub">Subject I teach</label><select id="rsub" name="subject"></select></div>
           <div class="field"><label for="rc">City</label><select id="rc"><option value="">Loading cities…</option></select></div>
@@ -201,7 +201,7 @@
       Object.assign(d, getPlace());
       if (!d.name.trim() || !d.email || !d.password) return showErr('Fill in your name, email and password');
       if (!emailOk(d.email)) return showErr('This email address is not valid');
-      if (d.password.length < 6) return showErr('Password must be at least 6 characters');
+      if (d.password.length < 8) return showErr('Password must be at least 8 characters');
       if (!d.city) return showErr('Choose your city');
       if (!d.school) return showErr($('rsc').value ? 'Write the name of your school' : 'Choose your school');
       const btn = e.target.querySelector('button[type=submit]');

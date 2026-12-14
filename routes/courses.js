@@ -9,7 +9,9 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Catalog: every course, searchable
 router.get('/', ah(async (req, res) => {
-  const { level, subject, q } = req.query;
+  // Query values are forced to plain strings so "?level[$ne]=x" can not inject MongoDB operators
+  const str = (v) => (typeof v === 'string' ? v.slice(0, 100) : '');
+  const level = str(req.query.level), subject = str(req.query.subject), q = str(req.query.q);
   const filter = {};
   if (level) filter.level = level;
   if (subject) filter.subject = subject;

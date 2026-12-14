@@ -20,7 +20,7 @@ router.get('/:id', ah(async (req, res) => {
   out.prev = siblings[i - 1] || null;
   out.next = siblings[i + 1] || null;
   if (req.user.role === 'student') {
-    const enr = await Enrollment.findOneAndUpdate({ student: req.user._id, course: course._id }, { lastActivity: new Date() }, { new: true });
+    const enr = await Enrollment.findOneAndUpdate({ student: req.user._id, course: course._id }, { lastActivity: new Date() }, { returnDocument: 'after' });
     out.completed = enr.completedLessons.some((x) => String(x) === String(lesson._id));
     const note = await Note.findOne({ student: req.user._id, lesson: lesson._id });
     out.note = note ? note.text : '';
