@@ -32,7 +32,7 @@ const Course = model('Course', new Schema({
   subject: { type: String, required: true },
   level: { type: String, required: true },
   description: String,
-  color: { type: String, default: '#0f766e' },
+  color: { type: String, default: '#0f766e', match: [/^#[0-9a-fA-F]{3,8}$/, 'Color must be a hex code like #0f766e'] },
   teacher: { ...ref('User'), required: true },
 }, { timestamps: true }));
 
@@ -41,7 +41,7 @@ const Lesson = model('Lesson', new Schema({
   title: { type: String, required: true, trim: true },
   objectives: [String],
   content: String,
-  videoUrl: String,
+  videoUrl: { type: String, match: [/^(https?:\/\/\S+)?$/i, 'Video link must start with http:// or https://'] },
   duration: { type: Number, default: 45 },
   order: { type: Number, default: 1 },
   status: { type: String, enum: ['draft', 'published'], default: 'published' },

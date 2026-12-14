@@ -11,6 +11,7 @@ const { sendVerificationEmail, mailConfigured } = require('../utils/mailer');
 const CODE_MINUTES = 15;
 const RESEND_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
+const MIN_PASSWORD = 8;
 
 const sign = (u) => jwt.sign({ id: u._id, role: u.role }, JWT_SECRET, { expiresIn: '7d' });
 const pub = (u) => ({ _id: u._id, name: u.name, email: u.email, role: u.role, level: u.level, subject: u.subject, school: u.school, city: u.city });
@@ -59,7 +60,7 @@ router.post('/register', ah(async (req, res) => {
   const email = cleanEmail(req.body.email);
   if (!name || !String(name).trim() || !email || !password) throw new HttpError(400, 'Name, email and password are required');
   if (!['teacher', 'student'].includes(role)) throw new HttpError(400, 'Choose teacher or student');
-  if (String(password).length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
+  if (String(password).length < MIN_PASSWORD || String(password).length > 200) throw new HttpError(400, `Password must be ${MIN_PASSWORD} to 200 characters`);
   let user = await User.findOne({ email });
   if (user && user.verified) throw new HttpError(409, 'This email is already registered. Please log in.');
   await checkEmail(email);
@@ -81,10 +82,11 @@ router.post('/verify', ah(async (req, res) => {
   const user = await User.findOne({ email: cleanEmail(req.body.email) });
   const code = String(req.body.code || '').replace(/\D/g, '');
   if (!user) throw new HttpError(404, 'Account not found. Create your account again.');
-  if (user.verified) return res.json({ token: sign(user), user: pub(user) });
+  // Never hand out a session without a valid code: an already-confirmed account must log in with its password
+  if (user.verified) throw new HttpError(400, 'This email is already confirmed. Please log in.');
   if (!user.verifyCodeHash || !user.verifyExpires || user.verifyExpires < new Date()) throw new HttpError(400, 'This code has expired. Ask for a new code.');
   if (user.verifyAttempts >= MAX_ATTEMPTS) throw new HttpError(429, 'Too many wrong tries. Ask for a new code.');
-  if (code.length !== 6 || hashCode(code) !== user.verifyCodeHash) {
+  if (code.length !== 6 || !crypto.timingSafeEqual(Buffer.from(hashCode(code)), Buffer.from(user.verifyCodeHash))) {
     user.verifyAttempts += 1;
     await user.save();
     const left = MAX_ATTEMPTS - user.verifyAttempts;
@@ -125,13 +127,13 @@ router.get('/me', auth, (req, res) => res.json(pub(req.user)));
 router.put('/me', auth, ah(async (req, res) => {
   const { name, level, subject, school, city, password } = req.body;
   const u = await User.findById(req.user._id);
-  if (name) u.name = name;
+  if (name) u.name = String(name).trim().slice(0, 100);
   if (u.role === 'student' && level) u.level = level;
   if (u.role === 'teacher' && subject !== undefined) u.subject = subject;
   if (school !== undefined) u.school = school;
   if (city !== undefined) u.city = city;
   if (password) {
-    if (String(password).length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
+    if (String(password).length < MIN_PASSWORD || String(password).length > 200) throw new HttpError(400, `Password must be ${MIN_PASSWORD} to 200 characters`);
     u.password = await bcrypt.hash(String(password), 10);
   }
   await u.save();
